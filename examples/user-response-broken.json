@@ -1,0 +1,7 @@
+{
+  "id": "42",
+  "email": "qa.tester.example.com",
+  "role": "superuser",
+  "created_at": "yesterday",
+  "internal_debug": true
+}

@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "api-contract-guardian"
+version = "1.0.0"
+description = "Validate API JSON responses against a readable contract and report every breaking change with exact JSON paths."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Riasat Ali" }]
+keywords = ["qa", "testing", "automation", "sqa"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Topic :: Software Development :: Testing",
+]
+
+[project.scripts]
+api-contract-guardian = "api_contract_guardian.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/Riasat87/api-contract-guardian"
+Repository = "https://github.com/Riasat87/api-contract-guardian"
+
+[tool.setuptools.packages.find]
+where = ["src"]

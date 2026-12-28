@@ -1,0 +1,12 @@
+{
+  "type": "object",
+  "required": ["id", "email", "role", "created_at"],
+  "additional_properties": false,
+  "properties": {
+    "id": {"type": "integer", "minimum": 1},
+    "email": {"type": "string", "format": "email"},
+    "role": {"type": "string", "enum": ["admin", "tester", "viewer"]},
+    "created_at": {"type": "string", "format": "date-time"},
+    "tags": {"type": "array", "max_items": 5, "items": {"type": "string"}}
+  }
+}
