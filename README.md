@@ -1,46 +1,29 @@
 # API Contract Guardian
 
-[![CI](https://github.com/Riasat87/api-contract-guardian/actions/workflows/ci.yml/badge.svg)](https://github.com/Riasat87/api-contract-guardian/actions/workflows/ci.yml)
-![Python](https://img.shields.io/badge/python-3.10%2B-blue)
-![License](https://img.shields.io/badge/license-MIT-green)
-![Dependencies](https://img.shields.io/badge/dependencies-none-brightgreen)
+A small tool I wrote for API testing. When I test an endpoint in Postman, the
+status code can be 200 and the response can still be wrong — a field renamed,
+an id coming back as a string, a new field nobody expected. Checking that by
+eye gets old fast, so this compares a JSON response against a contract file
+and lists everything that does not match.
 
-Catch breaking API changes before your users do. **API Contract Guardian**
-validates a JSON API response against a small, readable contract file and
-reports **every** violation in one run — with the exact JSON path, the rule
-that failed, and what was expected vs. received.
-
-Built for QA engineers who test APIs with Postman/REST and want a fast,
-dependency-free contract check that also works as a CI gate.
-
-## Why this project
-
-- **All violations at once** — no fix-one, re-run, fix-next loop.
-- **Exact locations** — `$.profile.name`, `$.tags[1]`, never a vague "invalid".
-- **Zero dependencies** — Python standard library only, runs anywhere.
-- **CI ready** — exit code `0` pass, `1` violations, `2` unreadable input.
-- **Three report formats** — text for humans, JSON for tools, Markdown for PRs.
-
-## Quick start
+## Usage
 
 ```bash
 git clone https://github.com/Riasat87/api-contract-guardian.git
 cd api-contract-guardian
 
-# No install needed:
 PYTHONPATH=src python -m api_contract_guardian validate \
   examples/user-contract.json examples/user-response.json
-# PASS: response matches the contract (0 violations).
 ```
 
-Try the intentionally broken response:
+That one passes. The broken example shows what a failure looks like:
 
 ```bash
 PYTHONPATH=src python -m api_contract_guardian validate \
   examples/user-contract.json examples/user-response-broken.json
 ```
 
-```text
+```
 FAIL: 5 contract violation(s) found:
   $.internal_debug  [additional_properties] expected no extra fields, got unexpected field
   $.id  [type] expected integer, got string ("42")
@@ -49,68 +32,50 @@ FAIL: 5 contract violation(s) found:
   $.created_at  [format] expected date-time, got string ("yesterday")
 ```
 
-Optional install (adds the `api-contract-guardian` command):
+It reports all problems in one run instead of stopping at the first one.
+Exit code is 0 when the response matches, 1 when it does not, and 2 if a
+file cannot be read, so it can sit in a CI pipeline as a gate. Reports can
+also be printed as JSON or Markdown with `--format`.
 
-```bash
-pip install -e .
-api-contract-guardian validate contract.json response.json --format markdown
+## Writing a contract
+
+```json
+{
+  "type": "object",
+  "required": ["id", "email"],
+  "additional_properties": false,
+  "properties": {
+    "id": {"type": "integer", "minimum": 1},
+    "email": {"type": "string", "format": "email"},
+    "role": {"type": "string", "enum": ["admin", "tester", "viewer"]}
+  }
+}
 ```
 
-## Contract format
+Supported checks: `type`, `required`, `properties`,
+`additional_properties`, `items` for arrays, `enum`, `minimum`/`maximum`,
+`min_length`/`max_length`, `min_items`/`max_items`, `pattern`, and the
+formats `email`, `uuid`, `date` and `date-time`. Objects and arrays can be
+nested as deep as the response goes.
 
-| Rule | Applies to | Meaning |
-| --- | --- | --- |
-| `type` | any | `string`, `integer`, `number`, `boolean`, `object`, `array`, `null`, `any` |
-| `required` | object | Fields that must be present |
-| `properties` | object | Per-field contracts (nesting supported) |
-| `additional_properties` | object | `false` rejects unexpected fields |
-| `items` | array | Contract applied to every element |
-| `enum` | any | Value must be one of the listed values |
-| `minimum` / `maximum` | number | Inclusive numeric bounds |
-| `min_length` / `max_length` | string | Length bounds |
-| `pattern` | string | Regular expression the value must match |
-| `format` | string | `email`, `uuid`, `date`, or `date-time` |
-| `min_items` / `max_items` | array | Array size bounds |
+One bug I caught while writing the tests: in Python, `True` counts as an
+integer because bool is a subclass of int. So a response with `"id": true`
+would have passed an integer check. The validator rejects booleans for
+integer and number fields, and there is a test for it.
 
-A subtle correctness detail: in Python `True` is an instance of `int`, so a
-naive validator accepts `true` where an integer ID is expected. This tool
-explicitly rejects booleans for `integer`/`number` — covered by a test.
-
-## Use it in CI
-
-```yaml
-- name: Check API contract
-  run: |
-    PYTHONPATH=src python -m api_contract_guardian validate \
-      contracts/user-contract.json build/user-response.json --format markdown \
-      --output contract-report.md
-```
-
-The step fails the build automatically when the contract is broken.
-
-## Run the tests
+## Tests
 
 ```bash
 PYTHONPATH=src python -m unittest discover -s tests -v
 ```
 
-## Project structure
+No dependencies, Python 3.10 or newer. `pip install -e .` also works if you
+want the `api-contract-guardian` command on your path.
 
-```text
-src/api_contract_guardian/
-  validator.py   # pure validation engine + report renderers
-  cli.py         # argparse CLI with CI-friendly exit codes
-tests/           # unittest suite (also runs under pytest)
-examples/        # contract + passing/failing sample responses
-```
+## Limitations
 
-## Author
+This is not a full JSON Schema implementation. It covers the checks I
+actually use in API testing; things like `oneOf` and `$ref` are not
+supported yet.
 
-**Riasat Ali** — SQA Automation / Associate QA Engineer
-(Selenium, Appium, Postman/REST, JMeter).
-GitHub: [@Riasat87](https://github.com/Riasat87) ·
-LinkedIn: [riasat-nazir](https://www.linkedin.com/in/riasat-nazir)
-
-## License
-
-MIT — see [LICENSE](LICENSE).
+MIT license.
