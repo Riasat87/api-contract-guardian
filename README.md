@@ -79,3 +79,5 @@ actually use in API testing; things like `oneOf` and `$ref` are not
 supported yet.
 
 MIT license.
+
+I write about API testing at [QA Developer Daily](https://qadeveloperdaily.com/) — the [Postman login API guide](https://qadeveloperdaily.com/articles/postman-login-api-testing) covers the manual side of the checks this tool automates.
